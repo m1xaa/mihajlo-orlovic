@@ -1,7 +1,9 @@
 """Pravi svih 10 sajtova + pocetnu. Pokreni: python3 build.py"""
 from pathlib import Path
 from html import escape as e
+import json
 ROOT = Path(__file__).parent
+BASE = "https://m1xaa.github.io/mihajlo-orlovic/"
 
 # slug, uloga, fontovi (naslov, tekst), boje (pozadina, tekst, polje, tekst polja, akcenat), raspored
 S = [
@@ -80,23 +82,40 @@ ART = {
 CSS = '''*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--fb),sans-serif;overflow-x:hidden}
 h1,h2,h3{font-family:var(--fh),serif;line-height:1.1;margin:0;text-wrap:balance;overflow-wrap:break-word}h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:28px}h3{font-size:20px}p{margin:0;max-width:65ch}
 .band{padding:clamp(32px,5vw,72px) max(5vw,18px)}.in{max-width:1180px;margin:auto}a{color:inherit}a:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
-nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:10px max(5vw,18px);background:var(--bg)}nav b{margin-right:auto;font-family:var(--fh),serif;font-size:19px;font-weight:400}nav a{padding:10px 0;font-size:15px}
-.hero svg{display:block;width:100%;height:100%}.copy p{margin-top:18px;font-size:19px}.role{font-weight:600;margin:0 0 14px!important;font-size:16px!important}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding:10px max(5vw,18px);background:var(--bg)}nav b{margin-right:auto;font-family:var(--fh),serif;font-size:19px;font-weight:400}nav a{padding:10px 0;font-size:15px}nav b a{display:block;font-size:inherit;text-decoration:none}
+.hero svg{display:block;width:100%;height:100%}.copy p{margin-top:18px;font-size:19px}.role{display:block;font:600 17px/1.4 var(--fb),sans-serif;margin-bottom:14px}
 .split{display:grid;grid-template-columns:1fr 1fr;background:var(--f);color:var(--ft)}.split .copy{padding:clamp(28px,5vw,72px) max(5vw,18px);align-self:center}.split .art{height:min(78vh,640px)}
 .full{position:relative;background:var(--f);color:var(--ft);display:grid;grid-template-columns:5fr 6fr;min-height:min(82vh,680px)}.full .art{order:-1;height:100%}.full .copy{padding:clamp(28px,5vw,80px) max(5vw,18px);align-self:end}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.stats b{display:block;font:400 clamp(34px,6vw,72px)/1 var(--fh),serif;color:var(--ac)}
 ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:130px 1fr 1.5fr;gap:6px 28px;padding:20px 0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);align-items:baseline}li span{color:var(--ac);font-weight:700}
 .quote{background:var(--f);color:var(--ft)}blockquote{margin:0;font:400 clamp(24px,3.6vw,42px)/1.25 var(--fh),serif;max-width:24em}cite{display:block;margin-top:18px;font:16px var(--fb),sans-serif}
-footer{font-size:15px}footer p+p{margin-top:10px}footer a{display:inline-block;padding:8px 0}
+footer{font-size:15px}footer p+p{margin-top:10px}footer a{display:inline-block;padding:8px 0}.all{max-width:none}.all a{margin-right:20px}
 @media(max-width:700px){.split,.full{grid-template-columns:1fr;min-height:0}.split .art,.full .art{order:-1;height:300px}li{grid-template-columns:1fr}.stats{gap:14px}.stats div{font-size:14px;line-height:1.35}}'''
 DISC = "Ovo je parodija inspirisana serijom „Kako sam upoznao vašu majku“. Dostignuća, klubovi, nagrade i citati su izmišljeni."
 
-def head(title, desc, fonts, c):
+def seo(title, desc, slug):
+    url = BASE + (slug + "/" if slug else "")
+    img = BASE + "og/" + (slug or "pocetna") + ".png"
+    site = {"@type": "WebSite", "@id": BASE + "#sajt", "url": BASE, "name": "Mihajlo Orlović", "alternateName": ["Mihajlo Orlovic", "Михајло Орловић"], "inLanguage": "sr-Latn"}
+    page = {"@type": "WebPage", "@id": url, "url": url, "name": title, "description": desc, "inLanguage": "sr-Latn", "genre": "Parodija", "image": img, "isPartOf": {"@id": BASE + "#sajt"},
+            "about": {"@type": "Person", "name": "Mihajlo Orlović", "alternateName": ["Mihajlo Orlovic", "Михајло Орловић"]}}
+    graph = [site, page]
+    if slug:
+        graph.append({"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Mihajlo Orlović", "item": BASE}, {"@type": "ListItem", "position": 2, "name": title.split(" | ")[1], "item": url}]})
+    ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
+    og = {"og:type": "website", "og:site_name": "Mihajlo Orlović", "og:locale": "sr_RS", "og:title": title, "og:description": desc, "og:url": url, "og:image": img, "og:image:width": "1200", "og:image:height": "630"}
+    return (f'<link rel="canonical" href="{url}"><meta name="author" content="Mihajlo Orlović"><meta name="robots" content="max-image-preview:large">'
+            + "".join(f'<meta property="{k}" content="{e(v)}">' for k, v in og.items())
+            + f'<meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{ld}</script>')
+
+def head(title, desc, fonts, c, slug=""):
     bg, ink, f, ft, ac = c
     fam = "&".join("family=" + x.replace(" ", "+") + (":wght@400;600;700" if x in ("Barlow","Inter","Figtree","Nunito","Karla","Work Sans","Josefin Sans","Rubik","Lora","Space Grotesk") else "") for x in dict.fromkeys(fonts))
     return f'''<!DOCTYPE html>
 <html lang="sr-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
+{seo(title, desc, slug)}
+<link rel="icon" href="{BASE}favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?{e(fam)}&amp;display=swap">
 <style>:root{{--bg:{bg};--ink:{ink};--f:{f};--ft:{ft};--ac:{ac};--fh:"{fonts[0]}";--fb:"{fonts[1]}"}}
 {CSS}'''
@@ -109,19 +128,22 @@ for i, s in enumerate(S):
     n = S[(i+1) % len(S)]
     stats = "".join(f"<div><b>{e(a)}</b>{e(b)}</div>" for a, b in s["stats"])
     items = "".join(f"<li><span>{e(a)}</span><h3>{e(b)}</h3><p>{e(c)}</p></li>" for a, b, c in s["items"])
+    others = "".join(f'<a href="../{o["slug"]}/">{e(o["role"])}</a>' for o in S if o is not s)
     note = f"<p>{e(s['note'])}</p>" if "note" in s else ""
-    html = head(f"Mihajlo Orlović | {s['role']}", s["lead"] + " (Parodija)", s["fonts"], s["c"]) + f'''</style></head><body>
-<nav><b>Mihajlo Orlović</b><a href="#prica">{e(s["t"])}</a><a href="#citat">Rekli su</a></nav>
-<main><header class="hero {s["lay"]}"><div class="copy"><p class="role">{e(s["role"])}</p><h1>{e(s["h"])}</h1><p>{e(s["lead"])}</p></div><div class="art">{svg(s)}</div></header>
+    html = head(f"Mihajlo Orlović | {s['role']}", (s["lead"] if "Mihajl" in s["lead"] else "Mihajlo Orlović: " + s["lead"]) + " (Parodija)", s["fonts"], s["c"], s["slug"]) + f'''</style></head><body>
+<nav><b><a href="../">Mihajlo Orlović</a></b><a href="#prica">{e(s["t"])}</a><a href="#citat">Rekli su</a></nav>
+<main><header class="hero {s["lay"]}"><div class="copy"><h1><span class="role">Mihajlo Orlović, {e(s["role"][0].lower() + s["role"][1:])}</span>{e(s["h"])}</h1><p>{e(s["lead"])}</p></div><div class="art">{svg(s)}</div></header>
 <section class="band"><div class="in stats">{stats}</div></section>
 <section class="band" id="prica" style="padding-top:0"><div class="in"><h2>{e(s["t"])}</h2><ol>{items}</ol></div></section>
 <section class="band quote" id="citat"><div class="in"><blockquote>„{e(s["q"][0])}“<cite>{e(s["q"][1])}</cite></blockquote></div></section></main>
-<footer class="band"><div class="in">{note}<p>{DISC}</p><p><a href="../{n["slug"]}/">Sledeći Mihajlo: {e(n["role"].lower())}</a></p></div></footer>
+<footer class="band"><div class="in">{note}<p>{DISC}</p><p><a href="../{n["slug"]}/">Sledeći Mihajlo: {e(n["role"].lower())}</a></p><p class="all"><a href="../">Svi životi Mihajla Orlovića</a>{others}</p></div></footer>
 </body></html>'''
     d = ROOT / s["slug"]; d.mkdir(exist_ok=True); (d / "index.html").write_text(html, encoding="utf-8")
 
 cards = "".join(f'<a href="{s["slug"]}/">{svg(s, False)}<b>{e(s["role"])}</b></a>' for s in S)
-(ROOT / "index.html").write_text(head("Mihajlo Orlović", "Deset života Mihajla Orlovića. Parodija.", ("Anton","Barlow"), ("#ffffff","#141414","#141414","#ffffff","#e4572e")) + f'''
+(ROOT / "index.html").write_text(head("Mihajlo Orlović | Zvanična parodija u deset života", "Mihajlo Orlović (Mihajlo Orlovic, Михајло Орловић): košarkaš, programer, astronaut, milijarder i još šest života. Parodija u stilu Lorenca fon Materhorna.", ("Anton","Barlow"), ("#ffffff","#141414","#141414","#ffffff","#e4572e")) + f'''
 .g{{display:grid;grid-template-columns:repeat(5,1fr);gap:28px 16px;margin-top:36px}}.g a{{text-decoration:none;line-height:1.3}}.g svg{{display:block;width:100%;aspect-ratio:4/5;margin-bottom:10px}}.g a:hover b{{text-decoration:underline}}@media(max-width:900px){{.g{{grid-template-columns:1fr 1fr}}}}</style></head><body>
-<main class="band"><div class="in"><h1>Mihajlo Orlović</h1><p style="margin-top:12px">Jedan čovek, deset karijera, nijedna slobodna subota.</p><div class="g">{cards}</div></div></main><footer class="band"><div class="in"><p>{DISC}</p></div></footer></body></html>''', encoding="utf-8")
+<main class="band"><div class="in"><h1>Mihajlo Orlović</h1><p style="margin-top:12px">Jedan čovek, deset karijera, nijedna slobodna subota.</p><p>Košarkaš, programer, astronaut, pa još sedam. Pišu ga i kao Mihajlo Orlovic i Михајло Орловић, ali se odaziva samo na aplauz.</p><div class="g">{cards}</div></div></main><footer class="band"><div class="in"><p>{DISC}</p></div></footer></body></html>''', encoding="utf-8")
 (ROOT / ".nojekyll").touch()
+(ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{BASE}{p}</loc></url>\n" for p in [""] + [s["slug"] + "/" for s in S]) + "</urlset>\n", encoding="utf-8")
+(ROOT / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#e4572e"/><path d="M12 48V16h9l11 16 11-16h9v32h-9V31L32 46 21 31v17z" fill="#fff"/></svg>')
